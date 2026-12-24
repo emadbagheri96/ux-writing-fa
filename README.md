@@ -1,6 +1,6 @@
 # ux-writing-fa
 
-Persian (**فارسی**) UX writing agent skill — a zero-dependency copy linter, safe auto-fixer, copy builders, DOM scanner/overlay, and source checker built natively for Persian interfaces.
+Persian (**فارسی**) UX writing agent skill — a zero-dependency copy linter, safe auto-fixer, Persian morphology helpers, copy builders, DOM scanner/overlay, source checker, and Persian UX reference playbooks.
 
 > **Source & attribution**: Inspired by and adapted for Persian from the original English [`ux-writing` skill](https://github.com/batuhankarasakal/Skills/tree/main/skills/ux-writing) in [`batuhankarasakal/Skills`](https://github.com/batuhankarasakal/Skills) by **Batuhan Karasakal** (MIT License).
 
@@ -10,15 +10,15 @@ Persian (**فارسی**) UX writing agent skill — a zero-dependency copy linte
 | --- | --- | --- |
 | Buttons & links | `تایید`، `ثبت`، `اوکی`، `کلیک کنید` | `حذف پروژه`، `ذخیره تغییرات`، `مطالعه راهنما` |
 | Destructive confirmation | `آیا مطمئن هستید؟` | `پروژه «نقشه راه فصل ۴» حذف شود؟` + `این کار قابل بازگشت نیست.` (or `واگرد` toast if reversible) |
-| Errors | `خطایی رخ داد!`، `ورودی نامعتبر`، raw `error.message` | `کارت شما پذیرفته نشد. کارت دیگری امتحان کنید.` + `کد خطا ۴۰۲` on a secondary line |
+| Errors | `خطایی رخ داد!`، `ورودی نامعتبر`، `این فیلد الزامی است` | `کارت شما پذیرفته نشد. کارت دیگری امتحان کنید.` + `کد خطا ۴۰۲` on a secondary line |
 | Toasts | `عملیات با موفقیت انجام شد` | `آیدا از تیم طراحی حذف شد` (+ `واگرد`) |
-| ZWNJ (نیم‌فاصله) | `می شود`، `فایل ها`، `به صورت` | `می‌شود`، `فایل‌ها`، `به‌صورت` (without splitting joined words like `میز`, `میدان`, `تنها`, or `ثبت نام کاربری`) |
-| Persian characters | Arabic `ي` / `ك` | Standard Persian `ی` / `ک` |
-| Persian digits | `3 فایل` in UI copy | `۳ فایل` (protects URLs, emails, paths, and tokens like `GA4`, `v2.23`, `WebP`) |
-| Punctuation | `...`، `?`، `,`، `"پروژه"` | `…`، `؟`، `،`، `«پروژه»` |
-| Natural tone | `گردید`، `می‌باشد`، `نمایید`، `جهت` (excluding noun uses like `جهت عکس`) | `شد`، `است`، `کنید`، `برای` |
-| Plurals | `انتخاب عکس(ها)`، `۳ فایل‌ها` | `انتخاب عکس`، `۳ فایل` (noun stays singular after numbers) |
-| Terminology & register | Mixing `لاگین`/`ورود`, `وبسایت`/`وب‌سایت`, or `تو`/`شما` | One canonical term per concept in `ux-writing-fa.json` |
+| ZWNJ (نیم‌فاصله) | `می شود`، `فایل ها`، `گزینه ای`، `به روز رسانی` | `می‌شود`، `فایل‌ها`، `گزینه‌ای`، `به‌روزرسانی` (without splitting `میز`، `میدان`، `تنها`، or `ثبت نام کاربری`) |
+| Persian characters | Arabic `ي` / `ك` / `ـ` / invisible `\u200b` | Standard Persian `ی` / `ک` and clean Unicode |
+| Persian digits | `3 فایل` in UI copy | `۳ فایل` (protects URLs, emails, paths, brand `names`, and tokens like `GA4`, `v2.23`, `WebP`) |
+| Punctuation | `...`، `?`، `,`، `;`، `"پروژه"`، `سلام ،` | `…`، `؟`، `،`، `؛`، `«پروژه»`، `سلام،` |
+| Natural tone & style | `گردید`، `می‌باشد`، `نمایید` or mixing `می‌شود`/`می‌شه` | `شد`، `است`، `کنید` with consistent `standard`/`colloquial` style |
+| Plurals & morphology | `انتخاب عکس(ها)`، `۳ فایل‌ها`، `پروژهی` | `انتخاب عکس`، `۳ فایل`، `پروژه‌ای`، `پروژه‌ها` |
+| Terminology, register & currency | Mixing `لاگین`/`ورود`, `تو`/`شما`, or `تومان`/`ریال` | Canonical glossary in `ux-writing-fa.json` + cross-file consistency checks |
 
 ## Install
 
@@ -35,19 +35,24 @@ Or copy the skill directory into your project:
   SKILL.md
   agents/openai.yaml
   examples/ux-writing-fa.json
-  scripts/ux-writing-fa.js
-  scripts/check-ux-writing-fa.mjs
+  references/
+    persian-orthography.md
+    copy-patterns-fa.md
+    register-and-glossary.md
+  scripts/
+    ux-writing-fa.js
+    check-ux-writing-fa.mjs
 ```
 
 ## Source checker CLI
 
-Scans JSX/TSX, JS/TS, Vue, Svelte, Astro, HTML (including bilingual `isFa ? '…' : '…'` ternaries and `fa: '…'` fields), and Persian locale JSONs (`fa.json`, `fa-IR.json`, `locales/fa/*.json`). Strings without Persian script are automatically skipped so bilingual repositories produce zero English noise.
+Scans JSX/TSX, JS/TS, Vue, Svelte, Astro, HTML (including bilingual ternaries like `isFa ? '…' : '…'` / `lang === 'fa' ? '…' : '…'`, `fa: '…'` fields, UI props, and `toast.*`/`setError` calls), and Persian locale JSONs (`fa.json`, `fa-IR.json`, `locales/fa/*.json`) with exact line numbers. Strings without Persian script are automatically skipped so bilingual repositories produce zero English noise.
 
 ```bash
 node skills/ux-writing-fa/scripts/check-ux-writing-fa.mjs app components lib
 node skills/ux-writing-fa/scripts/check-ux-writing-fa.mjs app components lib --check
 node skills/ux-writing-fa/scripts/check-ux-writing-fa.mjs app components lib --only zwnj,terms,plural
-node skills/ux-writing-fa/scripts/check-ux-writing-fa.mjs app components lib --json
+node skills/ux-writing-fa/scripts/check-ux-writing-fa.mjs app components lib --config ux-writing-fa.json --json
 ```
 
 Start your glossary by copying `skills/ux-writing-fa/examples/ux-writing-fa.json` to `ux-writing-fa.json` at the repo root.
@@ -59,8 +64,9 @@ Zero dependencies — works in Node, browsers, and CI:
 ```js
 import {
   lint, fix, button, confirm, error, empty, toast, plural,
-  zwnj, persianChars, persianDigits, punctuation, deBureaucratic,
-  glossary, readability, scan, overlay, TERMS,
+  indefinite, pluralizeNoun, zwnj, persianChars, persianDigits,
+  punctuation, deBureaucratic, deColloquial, glossary, readability,
+  scan, overlay, TERMS,
 } from "./skills/ux-writing-fa/scripts/ux-writing-fa.js";
 
 confirm({
@@ -78,12 +84,12 @@ confirm({
 //   tone: "destructive"
 // }
 
-error({
-  what: "کارت شما پذیرفته نشد",
-  fix: "کارت دیگری امتحان کنید",
-  code: 402,
-});
-// { message: "کارت شما پذیرفته نشد. کارت دیگری امتحان کنید.", detail: "کد خطا ۴۰۲", tone: "error" }
+empty({ thing: "پروژه", purpose: "پروژه‌ها کارها، اسناد و فایل‌های تیم را یک‌جا نگه می‌دارند" });
+// {
+//   title: "هنوز پروژه‌ای ندارید",
+//   body: "پروژه‌ها کارها، اسناد و فایل‌های تیم را یک‌جا نگه می‌دارند.",
+//   action: "ساخت پروژه"
+// }
 
 plural(3, { one: "فایل", zero: "فایلی نیست" }); // "۳ فایل"
 fix("لطفاً 3 فایل ها را برای لاگین بررسی نمایید...", { terms: TERMS });
@@ -93,6 +99,8 @@ fix("لطفاً 3 فایل ها را برای لاگین بررسی نمایید
 ## Tests
 
 ```bash
+npm test
+# or
 node --test test.mjs
 ```
 

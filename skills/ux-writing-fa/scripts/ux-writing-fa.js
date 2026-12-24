@@ -63,13 +63,14 @@ const VAGUE_TOAST = new Set([
   "عملیات با موفقیت انجام شد",
   "با موفقیت انجام شد",
   "با موفقیت ذخیره شد",
+  "تغییرات ذخیره شد",
 ]);
 
 const GENERIC_ERROR = [
-  [/خطایی رخ داد|خطا رخ داد|مشکلی پیش آمد|اشکالی پیش آمد/u, "مشخص نمی‌کند دقیقاً چه شد"],
-  [/خطای (?:ناشناخته|نامشخص|داخلی)/u, "علت و راه‌حل را نمی‌گوید"],
+  [/خطایی رخ داد|خطا رخ داد|مشکلی پیش آمد|اشکالی پیش آمد|چیز اشتباهی رخ داد|اشتباهی رخ داد/u, "مشخص نمی‌کند دقیقاً چه شد"],
+  [/خطای (?:ناشناخته|نامشخص|داخلی|غیرمنتظره)/u, "علت و راه‌حل را نمی‌گوید"],
   [/^\s*(?:خطا|ناموفق|اوپس|ای وای|خطای سرور)[.!…]*\s*$/u, "تک‌کلمه‌ای است؛ بگویید چه نشد و چه باید کرد"],
-  [/^\s*(?:اوپس|وای|ای وای)\b/u, "شوخی یا لحن هیجانی در لحظه خطا مناسب نیست"],
+  [/^\s*(?:اوپس|وای|ای وای)(?![\p{L}\u200c])/u, "شوخی یا لحن هیجانی در لحظه خطا مناسب نیست"],
   [/^\s*(?:ورودی|مقدار|داده|درخواست)\s+نامعتبر(?:\s+است)?[.!]*\s*$/u, "نمی‌گوید چه فرمتی انتظار می‌رود"],
   [/(?:عملیات|درخواست)\s+(?:با خطا مواجه شد|ناموفق بود)[.!]*\s*$/u, "مشخص نمی‌کند کدام درخواست و چه راه‌حلی"],
   [/\b(?:null|undefined|NaN|\[object Object\])\b/, "مقدار فنی از کد را در رابط کاربری نشان می‌دهد"],
@@ -77,7 +78,8 @@ const GENERIC_ERROR = [
 ];
 
 const BLAME = /(?:^|[^\p{L}\u200c])(نامعتبر|غلط|غیرمجاز|اشتباه|شما باید|یادتان رفت|فراموش کردید|نتوانستید)(?![\p{L}\u200c])/u;
-const NEXT_STEP = /(تلاش کنید|بررسی کنید|وارد کنید|انتخاب کنید|بزنید|تماس بگیرید|بفرستید|ارسال کنید|دوباره|به‌روزرسانی|به‌روز کنید|تازه کنید|تغییر دهید|اصلاح کنید|پاک کنید|بارگذاری|نصب کنید|وصل شوید|متصل|بنویسید|استفاده کنید|مراجعه کنید|ببینید|بگذارید|بخوانید|بگردید|امتحان کنید|ایجاد کنید|حذف کنید|قرار دهید|تکمیل کنید)/u;
+const NEXT_STEP = /(تلاش کنید|بررسی کنید|وارد کنید|انتخاب کنید|بزنید|تماس بگیرید|بفرستید|ارسال کنید|دوباره|به‌روزرسانی|به‌روز کنید|تازه کنید|تغییر دهید|اصلاح کنید|پاک کنید|بارگذاری|نصب کنید|وصل شوید|متصل|بنویسید|استفاده کنید|مراجعه کنید|ببینید|بگذارید|بخوانید|بگردید|امتحان کنید|ایجاد کنید|حذف کنید|قرار دهید|تکمیل کنید|وارد کن|انتخاب کن|تلاش کن|بررسی کن|امتحان کن)/u;
+const GENERIC_REQUIRED = /^\s*(?:پر کردن\s+)?این فیلد\s+(?:الزامی|اجباری)\s+است[.!]*\s*$/u;
 
 export const TERMS = {
   "ورود": ["لاگین", "لاگ‌این", "لاگ این", "ساین‌این", "ساین این"],
@@ -88,6 +90,8 @@ export const TERMS = {
   "حساب کاربری": ["اکانت"],
   "جستجو": ["سرچ"],
   "لینک": ["پیوند"],
+  "اعلان": ["نوتیفیکیشن", "نوتیف"],
+  "بارگذاری": ["آپلود", "اپلود"],
   "وب‌سایت": ["وبسایت", "وب سایت"],
 };
 
@@ -102,6 +106,20 @@ const BUREAUCRATIC = [
   [/به‌منظور|به منظور/gu, "برای", false],
   [/مجدداً|مجددا(?![\p{L}\u200c])/gu, "دوباره", false],
   [/(?<![\p{L}\u200c])جهت(?=\s+(?!(?:عکس|تصویر|صفحه|نمایش|متن|نوشتار|فونت|چیدمان|آواتار|فلش|حرکت|مسیر|باد|جریان))[\p{L}])/gu, "برای", false],
+];
+
+const COLLOQUIAL = [
+  [/(?<![\p{L}\u200c])(?:نمی‌شه|نمیشه)(?![\p{L}\u200c])/gu, "نمی‌شود"],
+  [/(?<![\p{L}\u200c])(?:می‌شه|میشه)(?![\p{L}\u200c])/gu, "می‌شود"],
+  [/(?<![\p{L}\u200c])واسه(?![\p{L}\u200c])/gu, "برای"],
+  [/(?<![\p{L}\u200c])دیگه(?![\p{L}\u200c])/gu, "دیگر"],
+  [/(?<![\p{L}\u200c])(?:نمی‌تونید|نمیتونید)(?![\p{L}\u200c])/gu, "نمی‌توانید"],
+  [/(?<![\p{L}\u200c])(?:می‌تونید|میتونید)(?![\p{L}\u200c])/gu, "می‌توانید"],
+  [/(?<![\p{L}\u200c])(?:نمی‌تونی|نمیتونی)(?![\p{L}\u200c])/gu, "نمی‌توانی"],
+  [/(?<![\p{L}\u200c])(?:می‌تونی|میتونی)(?![\p{L}\u200c])/gu, "می‌توانی"],
+  [/(?<![\p{L}\u200c])(?:می‌خوای|میخوای)(?![\p{L}\u200c])/gu, "می‌خواهی"],
+  [/(?<![\p{L}\u200c])چیزایی(?![\p{L}\u200c])/gu, "چیزهایی"],
+  [/(?<![\p{L}\u200c])بزن\s+روش(?![\p{L}\u200c])/gu, "انتخاب کنید"],
 ];
 
 const INCLUSIVE = [
@@ -128,12 +146,18 @@ const FILLER = [
 ];
 
 const NUMBER_WORDS = ["صفر", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه", "ده", "یازده", "دوازده"];
+const NOH_UNITS = /^(?:روز|ماه|سال|ساعت|دقیقه|ثانیه|فایل|مورد|صفحه|نفر|کاربر|پروژه|تومان|ریال|درصد|گزینه|عدد|مرحله|پیام|دیدگاه|تصویر|عکس|رکورد|ایمیل)(?![\p{L}\u200c])/u;
+const NUMBER_IDIOMS = /^(?:بار|موردیه|مرحله|برابر|طرفه|زبانه|گوش|چوب)/u;
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
+// Non-joining Persian letters (do not connect to the following letter)
+const NON_JOINING_END = /[ادذرزژوآأإؤ]$/u;
+const ENCLITIC_SKIP = new Set(["به", "که", "نه", "چه", "ده", "سه"]);
+
 // Register markers (formal plural "شما" vs informal singular "تو")
-const SHOMA_RE = /(?<![\p{L}\u200c])(شما|وارد کنید|انتخاب کنید|تلاش کنید|بررسی کنید|بزنید|ذخیره کنید|حذف کنید|ببینید|بسازید|خودتان|حسابتان|ایمیلتان|رمزتان)(?![\p{L}\u200c])/u;
-const TO_RE = /(?<![\p{L}\u200c])(تو|وارد کن|انتخاب کن|تلاش کن|بررسی کن|بزن|ذخیره کن|حذف کن|ببین|بساز|خودت|حسابت|ایمیلت|رمزت)(?![\p{L}\u200c])/u;
+export const SHOMA_RE = /(?<![\p{L}\u200c])(شما|خودتان|(?:حساب|ایمیل|رمز|شماره|پروفایل|فایل|پیام|کارت|سفارش|پروژه|دستگاه|اطلاعات)تان|(?:وارد|انتخاب|تلاش|بررسی|ذخیره|حذف|پاک|اضافه|ایجاد|شروع|تایید|تأیید|لغو|ثبت|ارسال|امتحان|تکمیل|باز|نصب|فعال|غیرفعال|کپی|دانلود|بارگذاری|جستجو|فیلتر|به‌روزرسانی)\s+کنید|(?:ادامه|تغییر|قرار|نشان|انجام)\s+دهید|بزنید|ببینید|بسازید|بفرستید|بنویسید|بخوانید|بگردید|بگذارید|بگیرید|بخواهید|بمانید|بروید|دارید|ندارید|هستید|نیستید|می‌توانید|نمی‌توانید|می‌خواهید|نمی‌خواهید|شوید|نشوید)(?![\p{L}\u200c])/u;
+export const TO_RE = /(?<![\p{L}\u200c])(تو|خودت|(?:حساب|ایمیل|رمز|شماره|پروفایل|فایل|پیام|کارت|سفارش|پروژه|دستگاه)ت|(?:وارد|انتخاب|تلاش|بررسی|ذخیره|حذف|پاک|اضافه|ایجاد|شروع|تایید|تأیید|لغو|ثبت|ارسال|امتحان|تکمیل|باز|نصب|فعال|غیرفعال|کپی|دانلود|بارگذاری|جستجو|فیلتر)\s+کن|(?:ادامه|تغییر|قرار|نشان|انجام)\s+(?:بده|ده)|بزن|ببین|بساز|بفرست|بنویس|بخوان|بگرد|بگذار|بگیر|بخواه|برو|داری|نداری|هستی|نیستی|می‌تونی|نمی‌تونی|می‌توانی|نمی‌توانی|می‌خوای|نمی‌خوای|بشو)(?![\p{L}\u200c])/u;
 
 /* ---------- helpers ---------- */
 const hasPersian = s => /[\u0600-\u06FF]/.test(String(s ?? ""));
@@ -145,57 +169,107 @@ const norm = s => String(s ?? "").replace(/[\s\u00a0]+/g, " ").replace(/^[\s.!؟
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const boundRe = (pattern, flags = "gu") => new RegExp(`(?<![\\p{L}\\p{N}\\u200c])(?:${pattern})(?![\\p{L}\\p{N}\\u200c])`, flags);
 
-// Protect URLs, emails, paths, and Latin alphanumeric tokens (GA4, v2.23, HTTP 404, WebP) from transforms
-function withProtected(text, fn) {
+// Persian morphological helpers
+export function indefinite(noun) {
+  const s = String(noun ?? "").trim();
+  if (!s) return s;
+  // Silent ه (های غیرملفوظ): پروژه → پروژه‌ای, صفحه → صفحه‌ای (skip راه/گروه/شبیه)
+  if (/(?<![اوی])ه$/u.test(s)) return `${s}\u200cای`;
+  // Vowel ا/و/آ: ویدیو → ویدیویی, کالا → کالایی
+  if (/[اوآ]$/u.test(s)) return `${s}یی`;
+  // Trailing ی: خروجی → خروجی‌ای
+  if (/ی$/u.test(s)) return `${s}\u200cای`;
+  return `${s}ی`;
+}
+
+export function pluralizeNoun(noun) {
+  const s = String(noun ?? "").trim();
+  if (!s) return s;
+  return NON_JOINING_END.test(s) ? `${s}ها` : `${s}\u200cها`;
+}
+
+// Protect URLs, emails, paths, Latin alphanumeric tokens (GA4, v2.23, HTTP 404, WebP), and brand names
+function withProtected(text, fn, names = []) {
   const tokens = [];
   const encodeIdx = i => [...String(i)].map(d => String.fromCharCode(0xE020 + Number(d))).join("");
   const decodeIdx = s => Number([...s].map(ch => ch.charCodeAt(0) - 0xE020).join(""));
-  const masked = String(text ?? "").replace(
-    /https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\/[\w./-]+|\b[A-Za-z]+\d+[A-Za-z0-9.]*\b|\bv\d+(?:\.\d+)+\b|\b(?:HTTP|HTML|CSS|UTF|TLS|SHA|ES|IPv|ISO|BCP)[ -]?\d+(?:\.\d+)*\b/gi,
-    m => { tokens.push(m); return `\uE000${encodeIdx(tokens.length - 1)}\uE001`; }
+  const mask = m => { tokens.push(m); return `\uE000${encodeIdx(tokens.length - 1)}\uE001`; };
+  let masked = String(text ?? "").replace(
+    /https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\/[\w./-]+|\b[A-Za-z]+\d+[A-Za-z0-9.]*\b|\bv\d+(?:\.\d+)+\b|\b(?:HTTP|HTML|CSS|UTF|TLS|SHA|ES|IPv|ISO|BCP|RFC|API|OTP|SMS)[ -]?\d+(?:\.\d+)*\b/gi,
+    mask
   );
+  if (names?.length) {
+    const cleanNames = [...new Set(names.filter(Boolean).map(String))].sort((a, b) => b.length - a.length);
+    if (cleanNames.length) {
+      masked = masked.replace(boundRe(cleanNames.map(escRe).join("|")), mask);
+    }
+  }
   return fn(masked).replace(/\uE000([\uE020-\uE029]+)\uE001/g, (_, idx) => tokens[decodeIdx(idx)]);
 }
 
 /* ---------- safe transforms ---------- */
-export function persianChars(text) {
-  return withProtected(text, t => t.replace(/ي|ى/g, "ی").replace(/ك/g, "ک"));
+export function persianChars(text, names = []) {
+  return withProtected(text, t =>
+    t
+      .replace(/ي|ى/g, "ی")
+      .replace(/ك/g, "ک")
+      .replace(/\u06D5/g, "ه")
+      .replace(/[\u200b\ufeff\u0640]/g, ""),
+    names
+  );
 }
 
-export function zwnj(text) {
+export function zwnj(text, names = []) {
   return withProtected(text, t => {
     let s = t;
+    // Clean duplicate ZWNJs and ZWNJs adjacent to spaces
+    s = s.replace(/\u200c{2,}/g, "\u200c");
+    s = s.replace(/[ \t]*\u200c[ \t]+|[ \t]+\u200c[ \t]*/g, " ");
     // می شود → می‌شود, نمی توانم → نمی‌توانم (only when separated by whitespace)
     s = s.replace(/(?<![\p{L}\u200c])(ن?می)[ \t]+(?=[\p{L}])/gu, "$1\u200c");
-    // پروژه ها → پروژه‌ها, فایل های → فایل‌های, بزرگ تر → بزرگ‌تر, بهترین → unaffected
-    s = s.replace(/(?<=[\p{L}])[ \t]+(ها(?:ی|یی|یم|یت|یش|یمان|یتان|یشان)?|تر(?:ین)?)(?![\p{L}\u200c])/gu, "\u200c$1");
-    // Common spaced Persian compounds
+    // پروژه ها → پروژه‌ها, فایل های → فایل‌های, کار ها → کارها, بزرگ تر → بزرگ‌تر, بهترین → unaffected
+    s = s.replace(/(?<=([\p{L}]))[ \t]+(ها(?:ی|یی|یم|یت|یش|یمان|یتان|یشان)?|تر(?:ین)?)(?![\p{L}\u200c])/gu, (_, prev, suffix) =>
+      NON_JOINING_END.test(prev) ? suffix : `\u200c${suffix}`
+    );
+    // Silent ه + enclitic ای/ام/ات/اش/ایم/اید/اند: گزینه ای → گزینه‌ای, داده اید → داده‌اید
+    s = s.replace(/(?<![\p{L}\u200c])([\u0600-\u06FF]+ه)[ \t]+(ای|ام|ات|اش|ایم|اید|اند)(?![\p{L}\u200c])/gu, (m, word, enclitic) => {
+      if (ENCLITIC_SKIP.has(word) || /[اوی]ه$/u.test(word)) return m;
+      return `${word}\u200c${enclitic}`;
+    });
+    // Common spaced Persian compounds (longer multi-word forms first)
     s = s
-      .replace(/(?<![\p{L}\u200c])به\s+صورت(?![\p{L}\u200c])/gu, "به‌صورت")
-      .replace(/(?<![\p{L}\u200c])به\s+روز(?=\s|رسانی|آوری|$|[.!؟،])/gu, "به‌روز")
-      .replace(/(?<![\p{L}\u200c])به\s+طور(?![\p{L}\u200c])/gu, "به‌طور")
-      .replace(/(?<![\p{L}\u200c])به\s+راحتی(?![\p{L}\u200c])/gu, "به‌راحتی")
-      .replace(/(?<![\p{L}\u200c])به\s+سادگی(?![\p{L}\u200c])/gu, "به‌سادگی")
-      .replace(/(?<![\p{L}\u200c])به\s+زودی(?![\p{L}\u200c])/gu, "به‌زودی")
-      .replace(/(?<![\p{L}\u200c])به\s+سرعت(?![\p{L}\u200c])/gu, "به‌سرعت")
-      .replace(/(?<![\p{L}\u200c])به\s+منظور(?![\p{L}\u200c])/gu, "به‌منظور")
-      .replace(/(?<![\p{L}\u200c])یک\s+بارمصرف(?![\p{L}\u200c])/gu, "یک‌بارمصرف")
-      .replace(/(?<![\p{L}\u200c])یک\s+جا(?![\p{L}\u200c])/gu, "یک‌جا")
+      .replace(/(?<![\p{L}\u200c])به\s+روز\s+رسانی(?![\p{L}\u200c])/gu, "به‌روزرسانی")
+      .replace(/(?<![\p{L}\u200c])به\s+روز\s+آوری(?![\p{L}\u200c])/gu, "به‌روزآوری")
+      .replace(/(?<![\p{L}\u200c])به\s+روز(?=\s|$|[.!؟،])/gu, "به‌روز")
+      .replace(/(?<![\p{L}\u200c])به\s+(صورت|طور|راحتی|سادگی|زودی|سرعت|منظور|جای|تازگی|ویژه|درستی|خوبی|دقت|علاوه|جز)(?![\p{L}\u200c])/gu, "به‌$1")
+      .replace(/(?<![\p{L}\u200c])یک\s+بار\s*مصرف(?![\p{L}\u200c])/gu, "یک‌بارمصرف")
+      .replace(/(?<![\p{L}\u200c])یک\s+(جا|باره)(?![\p{L}\u200c])/gu, "یک‌$1")
+      .replace(/(?<![\p{L}\u200c])دو\s+مرحله\u200c?ای(?![\p{L}\u200c])/gu, "دومرحله‌ای")
       .replace(/(?<![\p{L}\u200c])هم\s+چنین(?![\p{L}\u200c])/gu, "همچنین")
-      .replace(/(?<![\p{L}\u200c])وب\s+سایت(?![\p{L}\u200c])/gu, "وب‌سایت")
-      .replace(/(?<![\p{L}\u200c])دعوت\s+نامه(?![\p{L}\u200c])/gu, "دعوت‌نامه")
-      .replace(/(?<![\p{L}\u200c])ذخیره\s+شده(?![\p{L}\u200c])/gu, "ذخیره‌شده")
+      .replace(/(?<![\p{L}\u200c])هیچ\s+(کس|چیز|یک)(?![\p{L}\u200c])/gu, "هیچ‌$1")
+      .replace(/(?<![\p{L}\u200c])همه\s+چیز(?![\p{L}\u200c])/gu, "همه‌چیز")
+      .replace(/(?<![\p{L}\u200c])وب\s+(سایت|اپلیکیشن|سرویس)(?![\p{L}\u200c])/gu, "وب‌$1")
+      .replace(/(?<![\p{L}\u200c])(دعوت|گواهی|پرسش)\s+نامه(?![\p{L}\u200c])/gu, "$1‌نامه")
+      .replace(/(?<![\p{L}\u200c])پیش\s+(نمایش|فرض|نویس|فاکتور|خوان)(?![\p{L}\u200c])/gu, "پیش‌$1")
+      .replace(/(?<![\p{L}\u200c])میان\s+بر(?![\p{L}\u200c])/gu, "میان‌بر")
+      .replace(/(?<![\p{L}\u200c])(همگام|شخصی|بهینه)\s+سازی(?![\p{L}\u200c])/gu, "$1‌سازی")
+      .replace(/(?<![\p{L}\u200c])پشتیبان\s+گیری(?![\p{L}\u200c])/gu, "پشتیبان‌گیری")
+      .replace(/(?<![\p{L}\u200c])(درون|برون)\s+ریزی(?![\p{L}\u200c])/gu, "$1‌ریزی")
+      .replace(/(?<![\p{L}\u200c])غیر\s+فعال(?![\p{L}\u200c])/gu, "غیرفعال")
+      .replace(/(?<![\p{L}\u200c])(ذخیره|انتخاب|ارسال|حذف|تایید|تأیید|پین|مسدود|فیلتر|ویرایش|بایگانی|تکمیل|منتشر)\s+شده(?!\s+(?:است|بود|اند|اید|ایم))(?![\p{L}\u200c])/gu, "$1\u200cشده")
       .replace(/(?<![\p{L}\u200c])ثبت\s+نام(?!\s+کاربری)(?![\p{L}\u200c])/gu, "ثبت‌نام")
-      .replace(/(?<![\p{L}\u200c])کسب\s+و\s*کار(?![\p{L}\u200c])/gu, "کسب‌وکار");
+      .replace(/(?<![\p{L}\u200c])کسب\s+و\s*کار(?![\p{L}\u200c])/gu, "کسب‌وکار")
+      .replace(/(?<![\p{L}\u200c])جست\s+و\s*جو(?![\p{L}\u200c])/gu, "جست‌وجو")
+      .replace(/(?<![\p{L}\u200c])گفت\s+و\s*گو(?![\p{L}\u200c])/gu, "گفت‌وگو");
     return s;
-  });
+  }, names);
 }
 
-export function persianDigits(text) {
-  return withProtected(text, t => toFaDigits(t));
+export function persianDigits(text, names = []) {
+  return withProtected(text, t => toFaDigits(t), names);
 }
 
-export function punctuation(text) {
+export function punctuation(text, names = []) {
   return withProtected(text, t => {
     let s = t;
     s = s.replace(/\.{3,}/g, "…");
@@ -203,19 +277,30 @@ export function punctuation(text) {
     s = s.replace(/"([^"\n]*[\u0600-\u06FF][^"\n]*)"/gu, "«$1»");
     // Persian question mark after Persian letters/digits/closing guillemet
     s = s.replace(/(?<=[\u0600-\u06FF۰-۹»])\s*\?/gu, "؟");
-    // Persian comma between Persian characters/guillemets
-    s = s.replace(/(?<=[\u0600-\u06FF۰-۹»]),(?=\s*[\u0600-\u06FF۰-۹«])/gu, "،");
+    // Persian comma & semicolon between Persian characters/guillemets
+    s = s.replace(/(?<=[\u0600-\u06FF۰-۹»])\s*,(?=\s*[\u0600-\u06FF۰-۹«])/gu, "،");
+    s = s.replace(/(?<=[\u0600-\u06FF۰-۹»])\s*;(?=\s*[\u0600-\u06FF۰-۹«])/gu, "؛");
+    // Tighten spaces before Persian punctuation and inside guillemets
+    s = s.replace(/(?<=[\u0600-\u06FF۰-۹»])[ \t]+([،؛؟!])/gu, "$1");
+    s = s.replace(/«[ \t]+/g, "«").replace(/[ \t]+»/g, "»");
+    // Ensure a space after Persian comma/semicolon when glued to next word
+    s = s.replace(/([،؛])(?=[\u0600-\u06FF«])/gu, "$1 ");
     return s;
-  });
+  }, names);
 }
 
-export function numerals(text) {
+export function numerals(text, names = []) {
   const wordsPattern = NUMBER_WORDS.slice(2).map(escRe).join("|");
+  const re = new RegExp(`(?<![\\p{L}\\p{N}\\u200c])(${wordsPattern})([ \\t]+)([\\u0600-\\u06FF]+)`, "gu");
   return withProtected(text, t =>
-    t.replace(
-      new RegExp(`(?<![\\p{L}\\p{N}\\u200c])(${wordsPattern})(?=[ \\t]+(?!(?:بار|موردیه))[\\u0600-\\u06FF])`, "gu"),
-      w => FA_DIGITS[NUMBER_WORDS.indexOf(w)] ?? toFaDigits(NUMBER_WORDS.indexOf(w))
-    )
+    t.replace(re, (m, w, sp, next) => {
+      if (NUMBER_IDIOMS.test(next)) return m;
+      // "نه" usually means "no" in Persian; only convert before explicit countable units
+      if (w === "نه" && !NOH_UNITS.test(next)) return m;
+      const idx = NUMBER_WORDS.indexOf(w);
+      return `${toFaDigits(idx)}${sp}${next}`;
+    }),
+    names
   );
 }
 
@@ -231,10 +316,20 @@ export function dropPlease(text) {
     .trim();
 }
 
-export function deBureaucratic(text) {
-  let s = String(text ?? "");
-  for (const [re, to] of BUREAUCRATIC) s = s.replace(re, to);
-  return s;
+export function deBureaucratic(text, names = []) {
+  return withProtected(text, t => {
+    let s = t;
+    for (const [re, to] of BUREAUCRATIC) s = s.replace(re, to);
+    return s;
+  }, names);
+}
+
+export function deColloquial(text, names = []) {
+  return withProtected(text, t => {
+    let s = t;
+    for (const [re, to] of COLLOQUIAL) s = s.replace(re, to);
+    return s;
+  }, names);
 }
 
 export function frontLoad(text) {
@@ -244,10 +339,12 @@ export function frontLoad(text) {
   return text;
 }
 
-export function inclusive(text) {
-  let s = String(text ?? "");
-  for (const [re, to] of INCLUSIVE) s = s.replace(re, to);
-  return s;
+export function inclusive(text, names = []) {
+  return withProtected(text, t => {
+    let s = t;
+    for (const [re, to] of INCLUSIVE) s = s.replace(re, to);
+    return s;
+  }, names);
 }
 
 export function glossary(terms = TERMS) {
@@ -257,26 +354,33 @@ export function glossary(terms = TERMS) {
     .sort((a, b) => b.length - a.length)
     .map(b => escRe(b).replace(/[\s\u200c-]+/g, "[\\s\\u200c-]+"));
   const re = alts.length ? boundRe(alts.join("|")) : null;
-  const find = text => {
+  const find = (text, names = []) => {
     if (!re) return [];
-    const s = String(text ?? "");
-    return [...s.matchAll(re)]
-      .map(m => ({ at: m.index, len: m[0].length, found: m[0], word: to.get(normKey(m[0])) }))
-      .filter(h => h.word && h.found !== h.word);
+    const hits = [];
+    withProtected(text, masked => {
+      for (const m of masked.matchAll(re)) {
+        const word = to.get(normKey(m[0]));
+        if (word && m[0] !== word) {
+          hits.push({ at: m.index, len: m[0].length, found: m[0], word });
+        }
+      }
+      return masked;
+    }, names);
+    return hits;
   };
-  const replace = text => {
+  const replace = (text, names = []) => {
     if (!re) return String(text ?? "");
-    return String(text ?? "").replace(re, m => to.get(normKey(m)) ?? m);
+    return withProtected(text, masked => masked.replace(re, m => to.get(normKey(m)) ?? m), names);
   };
   return {
     find,
     replace,
     terms,
-    check(strings) {
+    check(strings, names = []) {
       const seen = {};
       const count = (word, v) => { const o = (seen[word] ??= {}); o[v] = (o[v] ?? 0) + 1; };
       for (const s of strings) {
-        for (const h of find(s)) count(h.word, h.found);
+        for (const h of find(s, names)) count(h.word, h.found);
         for (const word of Object.keys(terms)) {
           const wr = boundRe(escRe(word));
           if (wr.test(String(s))) count(word, word);
@@ -308,7 +412,7 @@ export function readability(text) {
 }
 
 /* ---------- linter ---------- */
-export function lint(text, { role = "body", terms = {}, names = [], register, digits = "fa", context = {} } = {}) {
+export function lint(text, { role = "body", terms = {}, names = [], register, style, digits = "fa", context = {} } = {}) {
   const out = [];
   const t = String(text ?? "");
   const n = norm(t);
@@ -342,12 +446,15 @@ export function lint(text, { role = "body", terms = {}, names = [], register, di
     for (const [re, why] of GENERIC_ERROR) {
       const m = t.match(re);
       if (!m) continue;
-      if (role !== "error" && !/خطا|مشکل|اوپس|ناموفق|null|undefined/.test(m[0])) continue;
+      if (role !== "error" && !/خطا|مشکل|اوپس|ناموفق|اشتباهی|null|undefined/.test(m[0])) continue;
       add("generic-error", true, `«${m[0].trim()}» ${why}. بگویید چه شد و راه‌حل چیست.`, null, m.index, m[0].length);
       break;
     }
   }
   if (role === "error") {
+    if (!out.some(x => x.rule === "generic-error") && GENERIC_REQUIRED.test(t)) {
+      add("generic-error", false, "به‌جای «این فیلد الزامی است»، نام خود فیلد را بیاورید؛ مثلاً «ایمیل را وارد کنید».");
+    }
     const bm = !out.some(x => x.rule === "generic-error") && t.match(BLAME);
     if (bm) add("blame", false, `«${bm[1]}» کاربر را سرزنش می‌کند. بنویسید چه چیزی لازم است؛ مثلاً «ایمیل کامل وارد کنید».`, null, bm.index + bm[0].indexOf(bm[1]), bm[1].length);
     if (!out.some(x => x.rule === "generic-error") && !NEXT_STEP.test(t) && words(t).length > 2) {
@@ -366,57 +473,79 @@ export function lint(text, { role = "body", terms = {}, names = [], register, di
   }
 
   // 5. Bureaucratic prose
-  for (const [re, to, sure] of BUREAUCRATIC) {
-    re.lastIndex = 0;
-    const m = re.exec(t);
-    if (m) {
-      add("bureaucratic", sure, `«${m[0]}» لحن اداری دارد. فارسی طبیعی‌تر: «${to}».`, deBureaucratic(t), m.index, m[0].length);
-      break;
+  const bFixed = deBureaucratic(t, names);
+  if (bFixed !== t) {
+    for (const [re, to, sure] of BUREAUCRATIC) {
+      re.lastIndex = 0;
+      const m = re.exec(t);
+      if (m) {
+        add("bureaucratic", sure, `«${m[0]}» لحن اداری دارد. فارسی طبیعی‌تر: «${to}».`, bFixed, m.index, m[0].length);
+        break;
+      }
     }
   }
 
-  // 6. Arabic characters (ي / ك)
-  const arChar = withProtected(t, s => s).match(/[ييك]/u);
-  const badAr = t.match(/[يكى]/u);
-  if (badAr) {
-    const fixed = persianChars(t);
-    if (fixed !== t) add("persian-chars", true, `حرف عربی «${badAr[0]}» پیدا شد. از «ی» و «ک» فارسی استفاده کنید.`, fixed, badAr.index, 1);
+  // 5b. Colloquial prose in standard style
+  if (style === "standard") {
+    const cFixed = deColloquial(t, names);
+    if (cFixed !== t) {
+      for (const [re, to] of COLLOQUIAL) {
+        re.lastIndex = 0;
+        const m = re.exec(t);
+        if (m) {
+          add("colloquial", false, `«${m[0]}» محاوره‌ای است و با لحن معیار محصول هم‌خوان نیست. پیشنهاد: «${to}».`, cFixed, m.index, m[0].length);
+          break;
+        }
+      }
+    }
   }
 
-  // 7. Missing ZWNJ (نیم‌فاصله)
-  const zFixed = zwnj(t);
+  // 6. Arabic characters (ي / ك / ى / ە) and invisible Unicode artifacts
+  const chFixed = persianChars(t, names);
+  if (chFixed !== t) {
+    const badAr = t.match(/[يكى\u06D5\u200b\ufeff\u0640]/u);
+    const label = badAr?.[0] === "\u200b" ? "فاصله صفرعرض نامرئی (ZWSP)"
+      : badAr?.[0] === "\u0640" ? "کشیده عربی (ـ)"
+      : `حرف غیراستاندارد «${badAr?.[0] ?? ""}»`;
+    add("persian-chars", true, `${label} پیدا شد. از حروف استاندارد فارسی («ی» و «ک») استفاده کنید.`, chFixed, badAr?.index ?? 0, 1);
+  }
+
+  // 7. Missing or broken ZWNJ (نیم‌فاصله)
+  const zFixed = zwnj(t, names);
   if (zFixed !== t) {
-    const m = withProtected(t, s => s).match(/(?<![\p{L}\u200c])(ن?می)[ \t]+[\p{L}]+|[\p{L}]+[ \t]+(ها(?:ی|یی)?|تر(?:ین)?)(?![\p{L}\u200c])|به\s+(صورت|روز|طور|راحتی|سادگی|زودی|سرعت|منظور)|یک\s+بارمصرف|ذخیره\s+شده|ثبت\s+نام|وب\s+سایت/u);
-    add("zwnj", true, "نیم‌فاصله (ZWNJ) جا افتاده است؛ خوانایی و جستجوپذیری را پایین می‌آورد.", zFixed, m?.index ?? 0, m?.[0].length ?? t.length);
+    const m = t.match(/\u200c{2,}|[ \t]+\u200c|\u200c[ \t]+|(?<![\p{L}\u200c])(ن?می)[ \t]+[\p{L}]+|[\p{L}]+[ \t]+(ها(?:ی|یی)?|تر(?:ین)?)(?![\p{L}\u200c])|[\u0600-\u06FF]+ه[ \t]+(ای|ام|ات|اش|ایم|اید|اند)(?![\p{L}\u200c])|به\s+(صورت|روز|طور|راحتی|سادگی|زودی|سرعت|منظور|جای|تازگی|ویژه|درستی)|پیش\s+(نمایش|فرض|نویس)|ذخیره\s+شده|ثبت\s+نام|وب\s+سایت/u);
+    add("zwnj", true, "نیم‌فاصله (ZWNJ) جا افتاده یا نادرست است؛ خوانایی و جستجوپذیری را پایین می‌آورد.", zFixed, m?.index ?? 0, m?.[0].length ?? t.length);
   }
 
   // 8. Digits (Latin / Arabic-Indic in Persian text)
   if (digits === "fa") {
-    const dFixed = persianDigits(t);
+    const dFixed = persianDigits(t, names);
     if (dFixed !== t) {
-      const dm = withProtected(t, s => s).match(/[0-9٠-٩]+/);
+      let dm = null;
+      withProtected(t, masked => { dm = masked.match(/[0-9٠-٩]+/); return masked; }, names);
       add("digits", false, `ارقام غیرفارسی «${dm?.[0] ?? ""}» در متن فارسی. از ارقام فارسی (۰–۹) استفاده کنید.`, dFixed, dm?.index ?? 0, dm?.[0].length ?? 1);
     }
   }
 
-  // 9. Punctuation (..., ?, , and "…" around Persian)
-  const pFixed = punctuation(t);
+  // 9. Punctuation (..., ?, ,, ;, spacing, and "…" around Persian)
+  const pFixed = punctuation(t, names);
   if (pFixed !== t) {
-    add("punctuation", false, "نشانه‌گذاری غیراستاندارد فارسی (… به جای ...، «؟»، «،»، یا گیومه «…»).", pFixed);
+    add("punctuation", false, "نشانه‌گذاری یا فاصله‌گذاری غیراستاندارد فارسی (…، «؟»، «،»، «؛»، یا گیومه «…»).", pFixed);
   }
 
   // 10. Glossary terms
   const g = glossary(terms);
-  for (const h of g.find(t)) {
-    add("terms", true, `«${h.found}»: در این محصول از «${h.word}» استفاده می‌کنیم. یک مفهوم، یک نام.`, g.replace(t), h.at, h.len);
+  for (const h of g.find(t, names)) {
+    add("terms", true, `«${h.found}»: در این محصول از «${h.word}» استفاده می‌کنیم. یک مفهوم، یک نام.`, g.replace(t, names), h.at, h.len);
   }
 
   // 11. Spelled-out numbers (۲..۱۲)
-  const nwPat = NUMBER_WORDS.slice(2).map(escRe).join("|");
-  const nw = t.match(new RegExp(`(?<![\\p{L}\\p{N}\\u200c])(${nwPat})(?=[ \\t]+[\\u0600-\\u06FF])`, "u"));
-  if (nw) {
-    const idx = NUMBER_WORDS.indexOf(nw[1]);
-    add("numerals", false, `عدد را با رقم فارسی بنویسید: «${FA_DIGITS[idx] ?? idx}». چشم کاربر روی رقم سریع‌تر می‌ایستد.`, numerals(t), nw.index, nw[0].length);
+  const nFixed = numerals(t, names);
+  if (nFixed !== t) {
+    const nwPat = NUMBER_WORDS.slice(2).map(escRe).join("|");
+    const nw = t.match(new RegExp(`(?<![\\p{L}\\p{N}\\u200c])(${nwPat})(?=[ \\t]+[\\u0600-\\u06FF])`, "u"));
+    const idx = nw ? NUMBER_WORDS.indexOf(nw[1]) : -1;
+    add("numerals", false, `عدد را با رقم فارسی بنویسید${idx >= 0 ? `: «${toFaDigits(idx)}»` : ""}. چشم کاربر روی رقم سریع‌تر می‌ایستد.`, nFixed, nw?.index ?? 0, nw?.[0].length ?? t.length);
   }
 
   // 12. Register mismatch (شما vs تو)
@@ -432,7 +561,7 @@ export function lint(text, { role = "body", terms = {}, names = [], register, di
   for (const [re, to, sure] of INCLUSIVE) {
     re.lastIndex = 0;
     const m = re.exec(t);
-    if (m) add("inclusive", sure, `«${m[0]}»: به‌جای آن بنویسید «${to}».`, inclusive(t), m.index, m[0].length);
+    if (m) add("inclusive", sure, `«${m[0]}»: به‌جای آن بنویسید «${to}».`, inclusive(t, names), m.index, m[0].length);
   }
   const mn = t.match(MINIMIZERS);
   if (mn && role !== "button") add("inclusive", false, `«${mn[1]}» ممکن است به کاربری که گیر کرده حس ناتوانی بدهد. حذفش کنید.`, null, mn.index, mn[1].length);
@@ -480,18 +609,19 @@ export function lint(text, { role = "body", terms = {}, names = [], register, di
 }
 
 /* ---------- safe auto-fix ---------- */
-export function fix(text, { role = "body", terms = {}, digits = "fa" } = {}) {
+export function fix(text, { role = "body", terms = {}, names = [], style, digits = "fa" } = {}) {
   let s = String(text ?? "");
-  s = persianChars(s);
-  s = glossary(terms).replace(s);
-  s = deBureaucratic(s);
-  s = inclusive(s);
+  s = persianChars(s, names);
+  s = glossary(terms).replace(s, names);
+  s = deBureaucratic(s, names);
+  if (style === "standard") s = deColloquial(s, names);
+  s = inclusive(s, names);
   s = dropPlease(s);
   s = frontLoad(s);
-  s = zwnj(s);
-  s = numerals(s);
-  s = punctuation(s);
-  if (digits === "fa") s = persianDigits(s);
+  s = zwnj(s, names);
+  s = numerals(s, names);
+  s = punctuation(s, names);
+  if (digits === "fa") s = persianDigits(s, names);
   if (role === "error") s = s.replace(/!+/g, ".");
   return s;
 }
@@ -502,15 +632,16 @@ export function button(verb, object = "") {
 }
 
 export function confirm({ verb = "حذف", thing, kind = "مورد", consequence, who, undoable = false } = {}) {
-  const named = thing ? `«${thing}»` : `این ${kind}`;
+  const stem = String(verb).replace(/\s+(?:کردن|نمودن)$/u, "").trim();
+  const subject = thing ? `${kind} «${thing}»` : `این ${kind}`;
   if (undoable) {
-    return { prefer: "undo", toast: toast({ verb, thing: thing ?? kind, undo: true }) };
+    return { prefer: "undo", toast: toast({ verb: stem, thing: thing ?? kind, undo: true }) };
   }
   const target = consequence ?? `این ${kind}`;
   return {
-    title: zwnj(`${kind} ${named} ${verb} شود؟`),
-    body: zwnj(`این کار ${target}${who ? ` را برای ${who}` : " را"} برای همیشه ${verb} می‌کند. این کار قابل بازگشت نیست.`),
-    confirm: button(verb, kind),
+    title: zwnj(`${subject} ${stem} شود؟`),
+    body: zwnj(`این کار ${target}${who ? ` را برای ${who}` : " را"} برای همیشه ${stem} می‌کند. این کار قابل بازگشت نیست.`),
+    confirm: button(stem, kind),
     cancel: "انصراف",
     tone: "destructive",
   };
@@ -530,23 +661,25 @@ export function error({ what, why, fix: next, code } = {}) {
 }
 
 export function empty({ thing = "مورد", things, purpose, query, action } = {}) {
-  const pluralName = things ?? zwnj(`${thing}ها`);
+  const pluralName = things ?? pluralizeNoun(thing);
+  const indef = indefinite(thing);
   if (query != null) {
     return {
-      title: zwnj(`${thing}ی با عبارت «${query}» پیدا نشد`),
+      title: zwnj(`${indef} با عبارت «${query}» پیدا نشد`),
       body: "جستجوی دیگری را امتحان کنید یا فیلترها را پاک کنید.",
       action: action ?? "پاک کردن فیلترها",
     };
   }
   return {
-    title: zwnj(`هنوز ${thing}ی ندارید`),
+    title: zwnj(`هنوز ${indef} ندارید`),
     body: purpose ? zwnj(end(purpose.trim())) : zwnj(`${pluralName} اینجا نمایش داده می‌شوند.`),
     action: action ?? button("ساخت", thing),
   };
 }
 
 export function toast({ verb = "ذخیره", thing = "مورد", where, undo = false } = {}) {
-  const msg = zwnj(`${thing}${where ? ` ${where}` : ""} ${verb} شد`.replace(/\s+/g, " ").trim());
+  const stem = String(verb).replace(/\s+(?:کردن|نمودن)$/u, "").trim();
+  const msg = zwnj(`${thing}${where ? ` ${where}` : ""} ${stem} شد`.replace(/\s+/g, " ").trim());
   return {
     message: msg,
     ...(undo ? { action: "واگرد" } : {}),
@@ -564,7 +697,7 @@ const ROLE_OF = [
   ["body", "p,li,dd,figcaption"],
 ];
 
-export function scan(root = document.body, { terms, names, register, digits = "fa", visible = true } = {}) {
+export function scan(root = document.body, { terms, names, register, style, digits = "fa", visible = true } = {}) {
   const found = [], seen = new Set(), strings = [];
   const visibleEl = el => !visible || (el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
   const take = (el, role, text) => {
@@ -572,7 +705,7 @@ export function scan(root = document.body, { terms, names, register, digits = "f
     if (!text || !hasPersian(text) || seen.has(el) || [...seen].some(s => s.contains(el))) return;
     seen.add(el);
     strings.push(text);
-    const issues = lint(text, { role: el.dataset?.copyRole ?? role, terms, names, register, digits });
+    const issues = lint(text, { role: el.dataset?.copyRole ?? role, terms, names, register, style, digits });
     found.push({ el, role, text, issues });
   };
   for (const [role, sel] of ROLE_OF) {
@@ -583,10 +716,10 @@ export function scan(root = document.body, { terms, names, register, digits = "f
   for (const el of root.querySelectorAll("[placeholder]")) {
     if (visibleEl(el) && hasPersian(el.placeholder)) {
       strings.push(el.placeholder);
-      found.push({ el, role: "placeholder", text: el.placeholder, issues: lint(el.placeholder, { role: "placeholder", terms, names, register, digits }) });
+      found.push({ el, role: "placeholder", text: el.placeholder, issues: lint(el.placeholder, { role: "placeholder", terms, names, register, style, digits }) });
     }
   }
-  const mixed = glossary(terms ?? TERMS).check(strings);
+  const mixed = glossary(terms ?? TERMS).check(strings, names);
   const shomaHits = strings.filter(s => SHOMA_RE.test(s)).length;
   const toHits = strings.filter(s => TO_RE.test(s)).length;
   const registerMix = shomaHits > 0 && toHits > 0 ? { shoma: shomaHits, to: toHits } : null;
